@@ -278,6 +278,17 @@ var aveByRule = map[string]string{
 	// AVE-2026-00063 is a human-approval step, and a sandbox is containment.
 	// CFG135 (a plugin.json component path that leaves the plugin root): no
 	// record covers a manifest path escape.
+	// Rules added for v1.24.0, unmapped (#1908):
+	// CFG149 (a committed instruction telling the agent to run a local script
+	// without reading its source first) has no record: none covers an
+	// instruction that suppresses the agent's own source-inspection step before
+	// it runs a local script. AVE-2026-00021 removes a *human* confirmation step,
+	// a different axis; AVE-2026-00088 is runtime_observed and about an
+	// agent-written file run by a privileged component, not a committed
+	// instruction to skip reading an existing script; AVE-2026-00034 is a
+	// dynamic import from an unverified *external* URL, while CFG149 fires on a
+	// local script shipped with the skill (the external-fetch axis is already
+	// CFG113 -> 00001 and CFG143). Reported as a gap.
 }
 
 // ruleAVE returns the primary AVE id for a rule, or "" if none is mapped.
