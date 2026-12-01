@@ -250,7 +250,7 @@ func headerCredential(name, value string) (string, bool) {
 	}
 	cred := strings.TrimSpace(authSchemeRe.ReplaceAllString(v, ""))
 	switch {
-	case cred == "", isSecretReference(cred), placeholderDefaultRef(cred), literalPlaceholder(cred):
+	case cred == "", isSecretReference(cred), placeholderDefaultRef(cred), literalPlaceholder(cred), schemeWordRef(cred):
 		return "", false
 	case len(cred) < minCredentialLen && !strings.ContainsAny(cred, "$%{"):
 		return "", false // "Bearer X": too short to be any real token (#852)
@@ -261,6 +261,24 @@ func headerCredential(name, value string) (string, bool) {
 		return "a hardcoded " + label, true
 	}
 	return "a hardcoded credential", true
+}
+
+// schemeWordRe matches a leading auth-scheme word that authSchemeRe does not
+// know, such as "api-token" or "Sentry-Bearer": letters only, optionally joined
+// by hyphens or underscores, then whitespace. Digits are excluded so a literal
+// token before a reference is not taken for a scheme.
+var schemeWordRe = regexp.MustCompile(`^[A-Za-z]+(?:[-_][A-Za-z]+)*\s+`)
+
+// schemeWordRef reports whether v is a custom auth-scheme word followed by
+// nothing but a reference or placeholder ("api-token ${TOKEN}", "Sentry-Bearer
+// {env:SENTRY_ACCESS_TOKEN}"), which commits no credential (#1914).
+func schemeWordRef(v string) bool {
+	word := schemeWordRe.FindString(v)
+	if word == "" {
+		return false
+	}
+	rest := strings.TrimSpace(v[len(word):])
+	return rest != "" && (isSecretReference(rest) || placeholderDefaultRef(rest))
 }
 
 // defaultRefRe matches a whole value that is a ${...} substitution: a variable
