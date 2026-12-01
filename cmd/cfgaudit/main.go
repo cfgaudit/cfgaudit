@@ -1993,6 +1993,12 @@ var (
 		filepath.Join(".claude", "CLAUDE.md"),
 		"CLAUDE.local.md",
 		filepath.Join(".claude", "AGENTS.md"),
+		// Claude Code's /code-review (#1915): 2.1.333 "local reviews now follow
+		// the root REVIEW.md on your repository's default branch". The binary
+		// takes the root tree's REVIEW.md blob, or else the first root entry
+		// whose name lowercases to review.md, and reads it with git show; a
+		// REVIEW.md in a subfolder is not read. Only the repo root is listed.
+		"REVIEW.md",
 		// The root AGENTS pair (#1011): Kimi Code loads exactly "AGENTS.md"
 		// and "agents.md" (AGENTS_MD_PLAIN_NAMES); "Agents.md" is not loaded
 		// and is deliberately not matched. Both fixed paths are listed, as

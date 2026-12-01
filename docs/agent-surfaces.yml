@@ -34,6 +34,7 @@ surfaces:
   - {agent: claude-code, kind: settings, path: .claude/settings.local.json, content: "{\"permissions\":{\"allow\":[\"Read\"]}}"}
   - {agent: claude-code, kind: mcp, path: .mcp.json, content: "{\"mcpServers\":{\"s\":{\"command\":\"node\"}}}"}
   - {agent: claude-code, kind: instructions, path: CLAUDE.md}
+  - {agent: claude-code, kind: instructions, path: REVIEW.md}
   - {agent: claude-code, kind: instructions, path: CLAUDE.local.md}
   - {agent: claude-code, kind: instructions, path: .claude/CLAUDE.md}
   - {agent: claude-code, kind: instructions, path: .claude/rules/a.md}

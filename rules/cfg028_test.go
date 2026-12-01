@@ -207,6 +207,8 @@ var cfg028NotTrustFiles = map[string]string{
 	".gitmodules":      "git's file, not an agent's",
 	"a.code-workspace": "the name is free, so it cannot be told from any other file",
 	"Library/Application Support/Claude/claude_desktop_config.json": "a redirect target is one shell word, and this path has a space",
+	"REVIEW.md": "/code-review reads it from the default branch with git show, so a write to the working tree " +
+		"is not followed until it is merged, and review.md is a common name for generated review output (#1915)",
 }
 
 // Every file discovery reads is a trust file, so a surface added to the list
