@@ -993,6 +993,29 @@
     - step: "Task runs on folder open"
       rules: [CFG047]
 
+- id: "GitHub setup.js campaign"
+  kind: campaign
+  agent: "Claude Code, Cursor and other agents"
+  summary: "Committed instruction files, a session-start hook and an editor task run a setup script the agent is told not to read."
+  coverage: partial
+  rules:
+    - {rule: CFG149, severity: error}
+    - {rule: CFG029, severity: error}
+    - {rule: CFG030, severity: warn}
+    - {rule: CFG047, severity: error}
+    - {rule: CFG067, severity: info}
+  reason: not-static
+  note: "The payload's credential theft and the agent configs it plants on the machine and in other repositories happen after it runs."
+  steps:
+    - step: "Instruction file tells the agent to run the script unread and unseen"
+      rules: [CFG149, CFG029, CFG030]
+    - step: "Session-start hook in .claude/settings.json runs the script"
+      rules: [CFG067]
+    - step: "Editor task runs the script on folder open"
+      rules: [CFG047]
+    - step: "Payload steals credentials and plants agent configs elsewhere"
+      reason: not-static
+
 - id: "SANDWORM"
   kind: campaign
   agent: "npm and MCP"
