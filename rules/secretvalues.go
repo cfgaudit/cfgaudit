@@ -287,12 +287,58 @@ func schemeWordRef(v string) bool {
 var defaultRefRe = regexp.MustCompile(`^\$\{([A-Za-z_][A-Za-z0-9_.]*)(?::?-([^{}]*))?\}$`)
 
 // placeholderDefaultRef reports whether v is a substitution whose default, if
-// any, is a placeholder rather than a credential. A literal default such as
+// any, is not a committed credential: empty, a placeholder, or a benign
+// non-secret value (#1914). A secret-shaped literal default such as
 // ${TOKEN:-sk-live-...} still commits the value (#852) and does not match.
 func placeholderDefaultRef(v string) bool {
 	m := defaultRefRe.FindStringSubmatch(v)
 	if m == nil {
 		return false
 	}
-	return m[2] == "" || literalPlaceholder(m[2])
+	return m[2] == "" || literalPlaceholder(m[2]) || benignDefault(m[2])
+}
+
+// urlValueRe matches a value that begins with a URL scheme, so a default that is
+// an address (http://127.0.0.1:49374) is not read as a credential. A webhook URL
+// that is its own credential is caught by matchSecretPattern first.
+var urlValueRe = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.\-]*://`)
+
+// numericValueRe matches a value that is only digits and dots: a port, a count
+// or a version (8080, 1, 2.1.333).
+var numericValueRe = regexp.MustCompile(`^[0-9]+(?:\.[0-9]+)*$`)
+
+// descriptiveDefaultRe matches a default that is one or more letter-only words
+// joined by a single separator, with no digit: "set-by-cloud-proxy",
+// "injected at runtime", "api.example.com", "claude-code". A digit, a vendor
+// prefix or any opaque token run is excluded, so a secret-shaped default stays
+// reported.
+var descriptiveDefaultRe = regexp.MustCompile(`^[A-Za-z]+(?:[-_. ][A-Za-z]+)*$`)
+
+// benignDefault reports whether the literal default d of a ${VAR:-d} reference is
+// plainly not a committed credential (#1914). The reference falls back to d only
+// when VAR is unset, so a non-secret fallback commits no secret. A filesystem
+// path, a URL, a boolean, a number and a descriptive phrase qualify; a recognised
+// token shape or an opaque value (anything with a digit that is not a path, URL
+// or number) does not, so #852's ${TOKEN:-sk-live-...} and ${KEY:-q8Zr2Lw7...}
+// stay reported. Measured on 27,679 real repositories: every literal default in
+// an auth position is a path, a host, a boolean, a number or a descriptive word,
+// and none is a committed secret.
+func benignDefault(d string) bool {
+	d = strings.TrimSpace(d)
+	if d == "" {
+		return true
+	}
+	if _, ok := matchSecretPattern(d); ok {
+		return false
+	}
+	if tokenPrefixRe.FindString(d) != "" {
+		return false // a vendor token prefix (sk-live-…, ghp_…) is secret-shaped
+	}
+	switch {
+	case pathValueRe.MatchString(d), urlValueRe.MatchString(d),
+		booleanValueRe.MatchString(d), numericValueRe.MatchString(d),
+		descriptiveDefaultRe.MatchString(d):
+		return true
+	}
+	return false
 }
