@@ -41,7 +41,7 @@
     {
       "agent": "goose",
       "repo": "aaif-goose/goose",
-      "reviewed_tag": "v1.61.1",
+      "reviewed_tag": "v1.62.0",
       "files": [
         "crates/goose/src/hints/import_files.rs",
         "crates/goose/src/hints/load_hints.rs",
