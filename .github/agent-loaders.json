@@ -4,7 +4,7 @@
     {
       "agent": "gemini-cli",
       "repo": "google-gemini/gemini-cli",
-      "reviewed_tag": "v0.70.0",
+      "reviewed_tag": "v0.72.1",
       "files": [
         "packages/cli/src/config/extension-manager.ts",
         "packages/cli/src/config/settings.ts",
