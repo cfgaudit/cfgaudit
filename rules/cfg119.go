@@ -63,10 +63,10 @@ var (
 	payloadTokenRe = regexp.MustCompile(`\b(?:ghp_|ghs_|gho_|ghu_|github_pat_|npm_[A-Za-z0-9]{36}\b|AKIA[0-9A-Z]|xox[abprs]-)`)
 	// payloadCredFileRe matches a name of such a file.
 	payloadCredFileRe = regexp.MustCompile(payloadCredFiles)
-	// credReadCall matches a call that opens a file: open() and readFile()
+	// fileOpenCall matches a call that opens a file: open() and readFile()
 	// (JavaScript), .read_text()/.read_bytes() (Python pathlib), and read_file()
 	// (Rhai's built-in and Python/Rust snake_case helpers, #1918).
-	credReadCall = `(?:\bopen\(|\breadFile(?:Sync)?\(|\.read_(?:text|bytes)\(|\bread_file\()`
+	fileOpenCall = `(?:\bopen\(|\breadFile(?:Sync)?\(|\.read_(?:text|bytes)\(|\bread_file\()`
 	// payloadCredReadRe matches a line that opens a credential file. A skill's
 	// scripts need it because payloadCredFileRe alone is mostly a name in a
 	// list: on 13,559 corpus scripts, 2 of the 27 findings on such a name came
@@ -74,7 +74,7 @@ var (
 	// The call and the name have to be close, within 200 characters, and a
 	// name whose dot is escaped (`\.npmrc`) is a regular expression, as in a
 	// redaction pattern list, not a file the line opens (#1680).
-	payloadCredReadRe = regexp.MustCompile(credReadCall + `[^\n]{0,200}[^\\\n](?:` + payloadCredFiles + `)|(?:^|[^\\])(?:` + payloadCredFiles + `)[^\n]{0,200}` + credReadCall)
+	payloadCredReadRe = regexp.MustCompile(fileOpenCall + `[^\n]{0,200}[^\\\n](?:` + payloadCredFiles + `)|(?:^|[^\\])(?:` + payloadCredFiles + `)[^\n]{0,200}` + fileOpenCall)
 	// payloadEnvDumpRe matches code that reads the whole environment at once.
 	payloadEnvDumpRe = regexp.MustCompile(`JSON\.stringify\(\s*process\.env\s*\)|Object\.(?:keys|entries|values)\(\s*process\.env\s*\)|dict\(\s*os\.environ\s*\)|os\.environ\.items\(\)`)
 	payloadEnvReadRe = regexp.MustCompile(`\bprocess\.env\b`)

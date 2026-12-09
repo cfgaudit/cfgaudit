@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	"github.com/cfgaudit/cfgaudit/internal/finding"
+	"github.com/cfgaudit/cfgaudit/internal/scanroot"
+	"github.com/cfgaudit/cfgaudit/rules"
 )
 
 // Committed .grok/workflows scripts are read as manually invoked launched
@@ -51,5 +53,26 @@ func TestGrokWorkflows1918(t *testing.T) {
 	}
 	if f, ok := got[".grok/workflows/review.rhai CFG119"]; ok {
 		t.Errorf("benign workflow reported: %+v", f)
+	}
+}
+
+// A .grok/workflows directory with only skippable entries yields no target: a
+// non-script extension, a node_modules subtree, a binary file, and a file
+// already known as another launched script are all passed over (#1918).
+func TestGrokWorkflowTargets1918_Skips(t *testing.T) {
+	dir := t.TempDir()
+	mustWrite(t, filepath.Join(dir, ".grok", "workflows", "notes.txt"), "not a script\n")
+	mustWrite(t, filepath.Join(dir, ".grok", "workflows", "node_modules", "dep.js"), "module.exports = 1;\n")
+	mustWrite(t, filepath.Join(dir, ".grok", "workflows", "blob.js"), "binary\x00payload\n")
+	mustWrite(t, filepath.Join(dir, ".grok", "workflows", "dup.js"), "return agent(\"x\");\n")
+
+	if err := scanroot.Set(dir); err != nil {
+		t.Fatalf("scanroot.Set: %v", err)
+	}
+	known := []*rules.Target{{LaunchedScripts: []rules.LaunchedScript{
+		{File: filepath.Join(dir, ".grok", "workflows", "dup.js")},
+	}}}
+	if got := grokWorkflowTargets(dir, known); got != nil {
+		t.Fatalf("want no target when every workflow is skipped, got %d targets", len(got))
 	}
 }
