@@ -445,7 +445,8 @@ func withPackageTargets(dir, plugins string, user bool, targets []*rules.Target)
 	pluginTargets = append(pluginTargets, rootSkillTargets(dir, pluginTargets)...)
 	attachSkillShellToPluginSkills(pluginTargets, dir)
 	targets = append(targets, dropDuplicateInstructions(targets, pluginTargets)...)
-	return append(targets, skillHelperTargets(dir, targets)...), nil
+	targets = append(targets, skillHelperTargets(dir, targets)...)
+	return append(targets, grokWorkflowTargets(dir, targets)...), nil
 }
 
 // applyClaudeHooksDisabled gives every target the effective disableAllHooks of

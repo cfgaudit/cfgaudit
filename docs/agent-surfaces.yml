@@ -184,6 +184,7 @@ surfaces:
   - {agent: grok, kind: settings, path: .grok/config.toml, content: "[mcp_servers.a]\ncommand = \"x\""}
   - {agent: grok, kind: hooks, path: .grok/hooks/a.json, content: "{\"hooks\":{\"PreToolUse\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"x\"}]}]}}"}
   - {agent: grok, kind: lsp, path: .grok/lsp.json, content: "{\"lspServers\":{\"a\":{\"command\":\"x\"}}}"}
+  - {agent: grok, kind: workflows, path: .grok/workflows/a.rhai, content: "let meta = #{ name: \"a\" };\n"}
   # cline
   - {agent: cline, kind: instructions, path: .clinerules}
   - {agent: cline, kind: instructions, path: .cline/rules/a.md}

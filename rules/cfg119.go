@@ -63,6 +63,10 @@ var (
 	payloadTokenRe = regexp.MustCompile(`\b(?:ghp_|ghs_|gho_|ghu_|github_pat_|npm_[A-Za-z0-9]{36}\b|AKIA[0-9A-Z]|xox[abprs]-)`)
 	// payloadCredFileRe matches a name of such a file.
 	payloadCredFileRe = regexp.MustCompile(payloadCredFiles)
+	// fileOpenCall matches a call that opens a file: open() and readFile()
+	// (JavaScript), .read_text()/.read_bytes() (Python pathlib), and read_file()
+	// (Rhai's built-in and Python/Rust snake_case helpers, #1918).
+	fileOpenCall = `(?:\bopen\(|\breadFile(?:Sync)?\(|\.read_(?:text|bytes)\(|\bread_file\()`
 	// payloadCredReadRe matches a line that opens a credential file. A skill's
 	// scripts need it because payloadCredFileRe alone is mostly a name in a
 	// list: on 13,559 corpus scripts, 2 of the 27 findings on such a name came
@@ -70,7 +74,7 @@ var (
 	// The call and the name have to be close, within 200 characters, and a
 	// name whose dot is escaped (`\.npmrc`) is a regular expression, as in a
 	// redaction pattern list, not a file the line opens (#1680).
-	payloadCredReadRe = regexp.MustCompile(`(?:\bopen\(|\breadFile(?:Sync)?\(|\.read_(?:text|bytes)\()[^\n]{0,200}[^\\\n](?:` + payloadCredFiles + `)|(?:^|[^\\])(?:` + payloadCredFiles + `)[^\n]{0,200}(?:\bopen\(|\breadFile(?:Sync)?\(|\.read_(?:text|bytes)\()`)
+	payloadCredReadRe = regexp.MustCompile(fileOpenCall + `[^\n]{0,200}[^\\\n](?:` + payloadCredFiles + `)|(?:^|[^\\])(?:` + payloadCredFiles + `)[^\n]{0,200}` + fileOpenCall)
 	// payloadEnvDumpRe matches code that reads the whole environment at once.
 	payloadEnvDumpRe = regexp.MustCompile(`JSON\.stringify\(\s*process\.env\s*\)|Object\.(?:keys|entries|values)\(\s*process\.env\s*\)|dict\(\s*os\.environ\s*\)|os\.environ\.items\(\)`)
 	payloadEnvReadRe = regexp.MustCompile(`\bprocess\.env\b`)
@@ -457,11 +461,12 @@ func (r *cfg119) Check(t *Target) []finding.Finding {
 	for _, s := range t.LaunchedScripts {
 		m := scanPayload(s.Content)
 		other := m.fetchRun || m.credentials || m.envDump || m.deadDrop
-		if s.Skill != "" {
+		if s.Skill != "" || s.Manual {
 			// One marker is not enough here: a skill's scripts name tokens,
 			// credential files and release URLs for good reasons, which gave
 			// 180 findings on 13,559 corpus scripts, nearly all benign (#1409).
-			// A shell script has the line rules instead.
+			// A Grok workflow is the same shape of manually invoked script
+			// (#1918). A shell script has the line rules instead.
 			if !s.isShell() && (m.obfuscated || (m.fetchRun && m.credentials) || m.credRead) {
 				findings = append(findings, finding.Finding{RuleID: "CFG119", Severity: finding.Warn, File: s.File,
 					Message: s.Label + " carries the markers of a malicious payload: " + m.describe() + ". Read it before the agent runs it"})
