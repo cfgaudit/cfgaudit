@@ -23,7 +23,7 @@
     {
       "agent": "codex",
       "repo": "openai/codex",
-      "reviewed_tag": "rust-v0.172.0",
+      "reviewed_tag": "rust-v0.174.0",
       "files": [
         "codex-rs/config/src/config_requirements.rs",
         "codex-rs/config/src/loader/layer_io.rs",
