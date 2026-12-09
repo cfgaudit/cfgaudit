@@ -42,6 +42,11 @@ type LaunchedScript struct {
 	// skill directory that no auto-run command starts (#987): the agent runs
 	// it when the skill tells it to.
 	Skill string
+	// Manual marks a committed script that runs only when the user invokes it
+	// explicitly and nothing auto-runs it, such as a Grok CLI workflow started
+	// with its /name slash command (#1918). Like a skill script, it is read
+	// with the conservative payload markers and reported at most at warn.
+	Manual bool
 	// Shell marks a shell script that its name does not show: a Cline hook
 	// is named after its event, with no extension (#1523).
 	Shell bool
