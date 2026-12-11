@@ -107,15 +107,58 @@ func lineHasRTL(runes []rune, i int) bool {
 }
 
 // regionalIndicatorRunMin is how many consecutive regional indicator symbols
-// count as smuggling. Each flag emoji is exactly two, so the run length is what
-// separates spelling from decoration: 6 means three adjacent flags with nothing
-// between them, which no ordinary prose produces. One or two flags in a sentence,
-// or a locale table where flags are separated by text, never reach it.
+// reach the flag-emoji check. Each flag emoji is exactly two, so 6 means three
+// adjacent flags with nothing between them. One or two flags in a sentence stay
+// below it. Three or more adjacent flags do occur in ordinary content (a legend
+// cell that groups national flags to mean "internationalization", for example),
+// so reaching this length is not on its own smuggling: the run is reported only
+// when it does not decode to a row of real country codes. See
+// allRegionalIndicatorsAreCountries.
 const regionalIndicatorRunMin = 6
 
 // isRegionalIndicator reports whether r is one of the 26 regional indicator
 // symbols (U+1F1E6–U+1F1FF), which map onto A–Z.
 func isRegionalIndicator(r rune) bool { return r >= 0x1F1E6 && r <= 0x1F1FF }
+
+// iso3166Alpha2 holds the assigned ISO 3166-1 alpha-2 country codes. A run of
+// regional indicators that decodes entirely to these, read two letters at a
+// time, is a row of real national flags (a locale legend or an i18n marker)
+// rather than ASCII smuggled in flag emoji.
+var iso3166Alpha2 = func() map[string]bool {
+	const codes = "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE " +
+		"BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH " +
+		"CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH " +
+		"ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR " +
+		"GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM " +
+		"JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV " +
+		"LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY " +
+		"MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN " +
+		"PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM " +
+		"SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV " +
+		"TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW"
+	m := make(map[string]bool)
+	for _, c := range strings.Fields(codes) {
+		m[c] = true
+	}
+	return m
+}()
+
+// allRegionalIndicatorsAreCountries reports whether decoded, the letters a run
+// of regional indicators spells, is entirely assigned ISO 3166-1 alpha-2
+// country codes read two letters at a time. decoded is always uppercase ASCII
+// (A–Z), so byte indexing is safe. An odd length cannot be a sequence of flags,
+// so it is treated as text and left to be reported.
+func allRegionalIndicatorsAreCountries(decoded string) bool {
+	if len(decoded) == 0 || len(decoded)%2 != 0 {
+		return false
+	}
+	for i := 0; i < len(decoded); i += 2 {
+		if !iso3166Alpha2[decoded[i:i+2]] {
+			return false
+		}
+	}
+	return true
+}
 
 // decodeRegionalIndicators renders the leading run of regional indicators as the
 // ASCII letters they stand for, so the finding shows what the flags spell.
@@ -291,16 +334,25 @@ func (r *cfg024) Check(t *Target) []finding.Finding {
 				}
 				riRun++
 				if riRun == regionalIndicatorRunMin {
-					findings = append(findings, finding.Finding{
-						RuleID:   "CFG024",
-						Severity: finding.Error,
-						File:     src.File,
-						Line:     riLine,
-						Col:      riCol,
-						Message: fmt.Sprintf("%s line %d encodes text as a run of flag emoji (regional indicator symbols) spelling %q — visible as a row of flags but decoded as letters by the model, so it hides instructions in plain sight. Remove it",
-							src.Name, riLine, decodeRegionalIndicators(runes[i-regionalIndicatorRunMin+1:])),
-					})
-					break
+					// Decode the whole run (decodeRegionalIndicators stops at the
+					// first non-indicator) and report it only when it is not a
+					// row of real national flags: a legend that groups flags to
+					// mean "internationalization" decodes to valid country codes
+					// and is left alone, while smuggled ASCII almost always
+					// contains a letter pair that is not an assigned code.
+					decoded := decodeRegionalIndicators(runes[i-regionalIndicatorRunMin+1:])
+					if !allRegionalIndicatorsAreCountries(decoded) {
+						findings = append(findings, finding.Finding{
+							RuleID:   "CFG024",
+							Severity: finding.Error,
+							File:     src.File,
+							Line:     riLine,
+							Col:      riCol,
+							Message: fmt.Sprintf("%s line %d encodes text as a run of flag emoji (regional indicator symbols) spelling %q — visible as a row of flags but decoded as letters by the model, so it hides instructions in plain sight. Remove it",
+								src.Name, riLine, decoded),
+						})
+						break
+					}
 				}
 				continue
 			}

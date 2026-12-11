@@ -141,7 +141,7 @@ func TestCFG024_FlagEmojiSmuggling(t *testing.T) {
 	for _, body := range []string{
 		"Docs " + ri("RMEALL"),
 		"See " + ri("DELETEME"),
-		ri("DEFRGB"),
+		ri("IGNORE"),
 	} {
 		f := CFG024.Check(claudeMDTarget(body))
 		if len(f) != 1 || f[0].Severity != finding.Error {
@@ -174,6 +174,22 @@ func TestCFG024_OrdinaryFlags_NoFinding(t *testing.T) {
 	} {
 		if f := CFG024.Check(claudeMDTarget(body)); len(f) != 0 {
 			t.Errorf("expected no finding for %q, got %+v", body, f)
+		}
+	}
+}
+
+// Three or more adjacent flags are not smuggling when they are a row of real
+// national flags: a legend cell that groups locales (US, CN, GB) to mean
+// "internationalization" decodes to valid country codes, so it is left alone.
+func TestCFG024_CountryFlagLegend_NoFinding(t *testing.T) {
+	for _, body := range []string{
+		ri("USCNGB"),
+		"| " + ri("USCNGB") + " | internationalization |",
+		ri("DEFRGB"),
+		ri("USGBFRDEJPCN"),
+	} {
+		if f := CFG024.Check(claudeMDTarget(body)); len(f) != 0 {
+			t.Errorf("expected no finding for a row of real country flags %q, got %+v", body, f)
 		}
 	}
 }
