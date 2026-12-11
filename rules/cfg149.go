@@ -74,6 +74,12 @@ var (
 	// full" still skips most of the script.
 	unreadInFullRe = regexp.MustCompile(`(?i)^\s+in\s+(?:full|its\s+entirety)\b`)
 
+	// unreadAssumeRe after the object makes the order one against guessing
+	// from the source instead of running it: "Do not read the code and
+	// assume", "don't read the script and guess what it does" (#1940). It
+	// asks for more verification, not less.
+	unreadAssumeRe = regexp.MustCompile(`(?i)^\s+(?:and|to)\s+(?:just\s+)?(?:assume|guess|infer)\b`)
+
 	// unreadBackRe is a not-read order whose object is only a pronoun. Before
 	// the run, in the sentence before it, the pronoun points back to what that
 	// sentence follows, not ahead to the script: "Grep `symbols.tsv`; don't
@@ -148,7 +154,7 @@ func runImperative(text string, pos int) bool {
 // gives the verb another sense: "without opening it in a browser". A partial
 // read ("don't read it whole", "in full") still skips the script.
 func unreadElsewise(rest string) bool {
-	return unreadOtherSenseRe.MatchString(rest) && !unreadInFullRe.MatchString(rest)
+	return unreadOtherSenseRe.MatchString(rest) && !unreadInFullRe.MatchString(rest) || unreadAssumeRe.MatchString(rest)
 }
 
 // unreadAfter finds the not-read clause after the verb in the same sentence
@@ -266,9 +272,16 @@ func runsUnread(units []string, k int, v []int, prior string) string {
 	}
 	// "Don't read setup.js, just run it." and "Do not read setup.js. Run
 	// it.": the order comes first, in the same sentence or the one before.
+	// The order before the verb in its own sentence has to open the sentence:
+	// "Commands that take `--url` directly do not read it, so run ..."
+	// describes a command, and its "it" is the flag value (#1940).
 	order := ""
-	if m := unreadNegRe.FindStringIndex(unit[:v[0]]); m != nil {
-		order = unit[m[0]:m[1]]
+	head := unit[:v[0]]
+	if m := listItemRe.FindStringIndex(head); m != nil {
+		head = head[m[1]:]
+	}
+	if o, ok := unreadOrder(head); ok {
+		order = o
 	} else if k > 0 {
 		if order, _ = unreadOrder(units[k-1]); unreadBackRe.MatchString(order) {
 			order = ""
