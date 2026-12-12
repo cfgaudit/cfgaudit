@@ -118,4 +118,26 @@ jobs:
           Run: $RUN_URL"
           fi
 
+          # --- OWASP Agentic Skills Top 10 (version line in index.md; no feed) ---
+          # The project has no release feed; its repository index.md carries a
+          # "**Version**:" line (for example "1.0 (2026 Edition)"). Alert when
+          # that version moves past the reviewed one. The project page also
+          # still shows a "New Project Proposal" status next to the version, so
+          # the IDs may change within a version; that caveat lives in the doc.
+          ast_repo=$(jq -r '.agentic_skills_top10.repo' "$VF")
+          ast_reviewed=$(jq -r '.agentic_skills_top10.reviewed_version' "$VF")
+          ast_line=$(gh api "repos/$ast_repo/contents/index.md" -H "Accept: application/vnd.github.raw" \
+            | grep -iE '^\*\*Version\*\*:' | head -1 || true)
+          ast_current=$(printf '%s' "$ast_line" | grep -oE '[0-9]+\.[0-9]+' | head -1 || true)
+          echo "Agentic Skills Top 10: reviewed=$ast_reviewed current=${ast_current:-none}"
+          if [ -z "$ast_current" ]; then echo "::error::Agentic Skills Top 10 '**Version**:' line not found in index.md — page format may have changed"; exit 1; fi
+          if ver_gt "$ast_current" "$ast_reviewed"; then
+            alert "Framework update: OWASP Agentic Skills Top 10 $ast_current available" \
+          "OWASP Agentic Skills Top 10 \`$ast_current\` is published (the \`**Version**:\` line in [$ast_repo](https://github.com/$ast_repo/blob/main/index.md)); cfgaudit's **secondary** mapping in \`docs/agentic-skills-mapping.md\` was last reviewed against \`$ast_reviewed\`.
+
+          Re-verify the AST01 to AST10 IDs and titles and the per-class mapping against \`$ast_current\`, then bump \`agentic_skills_top10.reviewed_version\` in \`.github/framework-versions.json\` and the version stamp in \`docs/agentic-skills-mapping.md\`.
+
+          Run: $RUN_URL"
+          fi
+
           echo "framework version check complete."
