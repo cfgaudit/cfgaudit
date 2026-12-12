@@ -194,6 +194,19 @@ func TestCFG024_CountryFlagLegend_NoFinding(t *testing.T) {
 	}
 }
 
+// An odd-length run cannot be a whole sequence of flags, so it stays reported
+// even when its leading pairs are real country codes: "USCNGB" plus one
+// unpaired indicator is still smuggling, not a locale row.
+func TestCFG024_OddFlagRun_StillReported(t *testing.T) {
+	f := CFG024.Check(claudeMDTarget(ri("USCNGBX") + "\n"))
+	if len(f) != 1 || f[0].Severity != finding.Error {
+		t.Fatalf("expected 1 Error for an odd-length flag run, got %+v", f)
+	}
+	if !strings.Contains(f[0].Message, "flag emoji") {
+		t.Errorf("expected the message to name the class, got: %s", f[0].Message)
+	}
+}
+
 // A zero-width joiner between two emoji builds a composed glyph; flagging it
 // made every CLAUDE.md containing 👨‍💻 a false positive.
 func TestCFG024_EmojiZWJ_NoFinding(t *testing.T) {
