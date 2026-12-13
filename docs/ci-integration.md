@@ -78,17 +78,29 @@ Pin the component to a released tag, not a moving ref — consistent with cfgaud
 
 ## pre-commit hook
 
-For projects that use the [pre-commit framework](https://pre-commit.com/), add the hook to `.pre-commit-config.yaml`:
+For projects that use the [pre-commit framework](https://pre-commit.com/), there are two hooks. Both scan the whole repository on every commit: cfgaudit audits a directory, not a list of files, so each hook sets `pass_filenames: false` and `always_run: true`. Pin `rev` to a released tag, not a moving ref, as with the GitLab component above, and pass cfgaudit's flags with `args:`, for example `args: [--strict]`.
+
+The [`cfgaudit-pre-commit`](https://github.com/cfgaudit/cfgaudit-pre-commit) hook installs cfgaudit's prebuilt wheel from PyPI. It needs neither a Go toolchain nor Docker, the first install takes seconds, and the installed binary reports its real version. Each tag `vX.Y.Z` installs cfgaudit `X.Y.Z`:
 
 ```yaml
 repos:
-  - repo: https://github.com/cfgaudit/cfgaudit
-    rev: v1.24.0  # v1.20.0 is the first release with .pre-commit-hooks.yaml
+  - repo: https://github.com/cfgaudit/cfgaudit-pre-commit
+    rev: v1.24.0
     hooks:
       - id: cfgaudit
 ```
 
-The hook scans the whole repository on every commit: cfgaudit audits a directory, not a list of files, so the hook definition sets `pass_filenames: false` and `always_run: true`. Pin `rev` to a released tag, not a moving ref, as with the GitLab component above. The hook is built from source by pre-commit, so using it requires a Go toolchain. Note that pre-commit builds the hook without the release `-ldflags`, so its output reports `cfgaudit dev` rather than a version number.
+Alternatively, this repository ships a `.pre-commit-hooks.yaml` (since v1.20.0) that pre-commit builds from source, for users who prefer that or already have a Go toolchain:
+
+```yaml
+repos:
+  - repo: https://github.com/cfgaudit/cfgaudit
+    rev: v1.24.0
+    hooks:
+      - id: cfgaudit
+```
+
+pre-commit builds the source hook without the release `-ldflags`, so its output reports `cfgaudit dev` rather than a version number.
 
 ## Claude Code plugin
 
