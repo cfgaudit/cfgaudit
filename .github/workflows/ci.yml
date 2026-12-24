@@ -656,7 +656,7 @@ jobs:
       # workspace; rm -f drops a file or symlink the pull request put here.
       - run: rm -f .cfgaudit-ci.yml && touch .cfgaudit-ci.yml
       - name: Scan agent instructions, settings and the plugin package
-        uses: cfgaudit/cfgaudit@0e7ce89d270fcc6a71cf599fb45efbc1aa4f346a # v1.23.0
+        uses: cfgaudit/cfgaudit@6f2dfc46910e68b3021f0fc37677c8517238ee33 # v1.24.0
         with:
           plugins: .
           config: .cfgaudit-ci.yml
