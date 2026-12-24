@@ -16,7 +16,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build \
     -ldflags="-s -w -X main.cfgauditVersion=${VERSION}" \
     -o cfgaudit ./cmd/cfgaudit
 
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 # Alpine's repos serve only the current patch of a package, so an exact version
 # pin breaks the build the moment upstream bumps it — and would fight the Trivy
 # base-image freshness gate in ci.yml, which exists to force those bumps.
