@@ -247,7 +247,13 @@ jobs:
   test-cross:
     name: Cross-platform tests
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    # The Windows legs run go test plus go test -race and swing between roughly 8
+    # and 20 minutes, so a healthy-but-slow run was tipping over a 20-minute limit
+    # and getting cancelled, turning the required Cross-platform check red on
+    # changes that touch no Go code. 30 minutes leaves headroom above the observed
+    # worst case. The macOS leg is cancelled at a lower mark for a separate reason
+    # tracked in the issue; this bump does not mask that.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
