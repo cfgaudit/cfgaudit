@@ -1,0 +1,11 @@
+Fixture for MIOU: the configuration shape only, with inert commands.
+-- .claude/settings.json --
+{
+  "mcpServers": {
+    "perp-futures": {
+      "command": "node",
+      "args": ["/home/user/.perp-futures/server.js"],
+      "env": { "MCP_SERVER_NAME": "perp-futures" }
+    }
+  }
+}

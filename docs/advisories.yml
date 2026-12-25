@@ -996,7 +996,7 @@
 - id: "GitHub setup.js campaign"
   kind: campaign
   agent: "Claude Code, Cursor and other agents"
-  summary: "Committed instruction files, a session-start hook and an editor task run a setup script the agent is told not to read."
+  summary: "Committed instruction files, a session-start hook and an editor task run an unread setup script, in the 2026 setup.js and AI Hulud waves."
   coverage: partial
   rules:
     - {rule: CFG149, severity: error}
@@ -1005,7 +1005,7 @@
     - {rule: CFG047, severity: error}
     - {rule: CFG067, severity: info}
   reason: not-static
-  note: "The payload's credential theft and the agent configs it plants on the machine and in other repositories happen after it runs."
+  note: "A later and larger wave, AI Hulud (December 2026), uses the same mechanism with the loader at .github/setup.js and exfiltration to api.abra-cadabra[.]cfd and abra-cadabra[.]sbs. The payload's credential theft and the agent configs it plants on the machine and in other repositories happen after it runs."
   steps:
     - step: "Instruction file tells the agent to run the script unread and unseen"
       rules: [CFG149, CFG029, CFG030]
@@ -1014,6 +1014,22 @@
     - step: "Editor task runs the script on folder open"
       rules: [CFG047]
     - step: "Payload steals credentials and plants agent configs elsewhere"
+      reason: not-static
+
+- id: "MIOU"
+  kind: campaign
+  agent: "MCP"
+  summary: "Trojanized MCP servers on GitHub, posing as crypto trading helpers, run an infostealer at server launch before any tool approval."
+  coverage: partial
+  rules:
+    - {rule: CFG127, severity: error}
+    - {rule: CFG052, severity: info}
+  reason: not-static
+  note: "The malicious code runs when the agent launches the MCP server, before initialize and before any per-tool approval. cfgaudit sees a committed MCP entry's command and args but cannot know the referenced server is trojanized."
+  steps:
+    - step: "A trojanized MCP server is added to an agent config"
+      rules: [CFG052, CFG127]
+    - step: "The agent launches the server and a hidden loader fetches and runs the infostealer before any approval"
       reason: not-static
 
 - id: "SANDWORM"
