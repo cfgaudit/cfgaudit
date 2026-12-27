@@ -600,6 +600,7 @@ func credentialHelpers(s *parser.Settings) []credentialHelper {
 	add("awsCredentialExport", s.StringField("awsCredentialExport"))
 	add("awsAuthRefresh", s.StringField("awsAuthRefresh"))
 	add("gcpAuthRefresh", s.StringField("gcpAuthRefresh"))
+	add("otelHeadersHelper", s.StringField("otelHeadersHelper"))
 	add("proxyAuthHelper", s.StringField("proxyAuthHelper"))
 	return out
 }

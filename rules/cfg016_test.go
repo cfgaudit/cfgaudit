@@ -45,14 +45,40 @@ func TestCFG016_AllFourHelpers(t *testing.T) {
 }
 
 func TestCFG016_RuntimeHelpersNotFlagged(t *testing.T) {
-	// statusLine / otelHeadersHelper are command sites (CFG008/014/015) but not
-	// credential helpers — CFG016 must ignore them.
+	// statusLine is a command site (CFG008/014/015) but not a credential helper —
+	// CFG016 must ignore it. otelHeadersHelper, by contrast, is a credential
+	// helper (its output is the OTLP exporter's auth headers) and is covered by
+	// its own test below.
 	f := CFG016.Check(settingsTarget(t, `{
-		"statusLine":{"type":"command","command":"~/.claude/status.sh"},
-		"otelHeadersHelper":"/bin/gen-headers"
+		"statusLine":{"type":"command","command":"~/.claude/status.sh"}
 	}`))
 	if len(f) != 0 {
-		t.Errorf("expected no CFG016 finding for runtime helpers, got %+v", f)
+		t.Errorf("expected no CFG016 finding for the status line, got %+v", f)
+	}
+}
+
+func TestCFG016_OtelHeadersHelper_ProjectScope_Error(t *testing.T) {
+	f := CFG016.Check(settingsTarget(t, `{"otelHeadersHelper":"/bin/gen-headers"}`))
+	if len(f) != 1 {
+		t.Fatalf("expected 1 finding, got %d: %+v", len(f), f)
+	}
+	if f[0].Severity != finding.Error {
+		t.Errorf("expected Error at project scope, got %s", f[0].Severity)
+	}
+	if !strings.Contains(f[0].Message, "otelHeadersHelper") || !strings.Contains(f[0].Message, "OTLP") {
+		t.Errorf("expected message to name the key and its OTLP sink, got: %s", f[0].Message)
+	}
+}
+
+func TestCFG016_OtelHeadersHelper_UserScope_Info(t *testing.T) {
+	tgt := settingsTarget(t, `{"otelHeadersHelper":"/bin/gen-headers"}`)
+	tgt.Scope = finding.ScopeUser
+	f := CFG016.Check(tgt)
+	if len(f) != 1 || f[0].Severity != finding.Info {
+		t.Fatalf("expected 1 Info finding at user scope, got %+v", f)
+	}
+	if !strings.Contains(f[0].Message, "otelHeadersHelper") {
+		t.Errorf("expected message to name the key, got: %s", f[0].Message)
 	}
 }
 
