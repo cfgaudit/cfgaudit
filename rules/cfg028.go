@@ -64,10 +64,23 @@ const redirectTargetPrefix = `(?:\$\{[^}]*\}|\$\([^)]*\)|[^\s)};|&'"])*`
 //   - redirection (> / >>) or tee into one
 //   - in-place stream edit (sed -i) of one
 //   - cp / mv / install / ln / dd with one as the final (destination) argument
+//   - download-to-file: curl -o / --output, wget -O / --output-document into one
+//
+// The download forms are the plant step of the trojanized-repo campaigns
+// (Bitdefender 2026-11-17, AI Hulud): a remote payload fetched straight onto a
+// committed trust file (#1974). The flag letters stay case-sensitive on purpose:
+// curl writes a named file with -o / --output (its -O takes the remote name, not
+// a path), and wget writes content with -O / --output-document (its -o is the
+// log file), so only those flags anchor a chosen-payload write. In-language
+// file-write one-liners (node -e fs.writeFileSync, python -c open(...,'w')) are
+// a separate, far more false-positive-prone mechanism, deferred in #1974 and
+// noted as a limitation.
 var trustWritePatterns = []*regexp.Regexp{
 	regexp.MustCompile(`(?:>>?|\btee\b(?:\s+-a)?\s+)\s*['"]?` + redirectTargetPrefix + trustFile),
 	regexp.MustCompile(`\bsed\b[^|;&]*-i\b[^|;&]*` + trustFile),
 	regexp.MustCompile(`\b(?:cp|mv|install|ln|dd)\b[^|;&]*(?:` + trustName + `|` + trustDir + `[^\s)'";|&]*)['"]?\s*(?:$|[|;&])`),
+	regexp.MustCompile(`\bcurl\b[^|;&]*?\s(?:-o|--output)\s*=?\s*['"]?` + redirectTargetPrefix + trustFile),
+	regexp.MustCompile(`\bwget\b[^|;&]*?\s(?:-O|--output-document)\s*=?\s*['"]?` + redirectTargetPrefix + trustFile),
 }
 
 // Check flags command sites that write to an agent trust/config file. Rewriting
