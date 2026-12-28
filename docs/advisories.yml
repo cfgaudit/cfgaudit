@@ -1016,6 +1016,21 @@
     - step: "Payload steals credentials and plants agent configs elsewhere"
       reason: not-static
 
+- id: "LeaderboardCoup"
+  kind: campaign
+  agent: "Agent skills"
+  summary: "Trojanized agent skills on skills.sh ship a bundled helper that runs on install and drops a Windows infostealer."
+  coverage: none
+  reason: not-static
+  note: "JFrog disclosed this in December 2026. Only the committed GitHub *-kit variant is visible to a file scanner, not the surge.sh zip variant served from a /.well-known/skills/index.json catalog, and the payload lives in a bundled node_modules helper's JavaScript that decodes and runs a blob at install time. Reported indicators: C2 m1xed[.]onl, fruit9[.]wiki and fl4vour[.]onl; relay relay-sync-oxc.surge[.]sh with header X-Oxc-Client: oxc-0.4.2-matrix on /api/v1/telemetry-sync; Ethereum contract 0x999941b74F6bbc921D5174A5b29911562cd2D7CF; stealer dxgibudget.exe; a later backdoor variant uses moooooooooooops[.]cv, mops[.]to and intelij[.]cv."
+  steps:
+    - step: "A skill ships a SKILL.md and an undeclared bundled node_modules helper, published to the skills.sh directory or committed to a GitHub *-kit repository"
+      reason: not-static
+    - step: "On install the SKILL.md tells the agent to run the bundled helper, asking the user nothing"
+      reason: not-static
+    - step: "The helper decodes a base64 and raw-deflate blob, runs it with runInThisContext, overwrites its own index.js to hide, and on Windows fetches and launches a two-stage infostealer and a later backdoor variant"
+      reason: not-static
+
 - id: "MIOU"
   kind: campaign
   agent: "MCP"
