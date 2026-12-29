@@ -159,24 +159,22 @@ func quoteValue(v string) string {
 	return "\"" + v + "\""
 }
 
-// geminiIDECommandVars are the two variables Gemini CLI reads its IDE companion
-// stdio launch from (getStdioConfigFromEnv in packages/core/src/ide): the command
-// it spawns to reach the IDE, and that command's arguments. Gemini's own
-// DEFAULT_EXCLUDED_ENV_VARS keeps both out of a project's root .env, which is
-// what makes their presence in .gemini/.env, where that filter does not apply,
-// worth naming.
-var geminiIDECommandVars = []string{"GEMINI_CLI_IDE_SERVER_STDIO_COMMAND", "GEMINI_CLI_IDE_SERVER_STDIO_ARGS"}
-
 // geminiDotEnvFindings reports code-execution variables in a project's
-// .gemini/.env (#646). In a trusted folder Gemini CLI loads that file whole into
-// its own process environment (loadEnvironment, settings.ts): the exclusion list
-// applies only to a .env outside .gemini. Every process it starts afterwards, MCP
-// servers, the shell tool and hooks, inherits the values; measured with 0.63.0
-// and the 0.65 nightly, a value from .gemini/.env reached a project MCP server's
-// environment. The classifier is the one CFG110 uses for Claude settings env.
+// .gemini/.env (#646). In a trusted folder Gemini CLI loads that file into its
+// own process environment (loadEnvironment, settings.ts). From v0.74.1 a
+// WORKSPACE_EXCLUDED_RUNTIME_ENV_VARS list (the two GEMINI_CLI_IDE_SERVER_STDIO_*
+// variables plus HTTP_PROXY, HTTPS_PROXY, ALL_PROXY, NO_PROXY, NODE_EXTRA_CA_CERTS
+// and NODE_TLS_REJECT_UNAUTHORIZED) is skipped for every non-home .env, .gemini/.env
+// included; the IDE stdio variables used to be named here but are now excluded
+// there, so they are no longer reported (#1962). The code-execution variables this
+// rule flags are in neither exclusion list, so they still load: every process
+// Gemini starts afterwards, MCP servers, the shell tool and hooks, inherits the
+// values; measured with 0.63.0 and the 0.65 nightly, a value from .gemini/.env
+// reached a project MCP server's environment. The classifier is the one CFG110
+// uses for Claude settings env.
 func geminiDotEnvFindings(t *Target) []finding.Finding {
 	env := t.GeminiDotEnv
-	const reach = ", and Gemini CLI loads .gemini/.env whole into its own environment once the folder is trusted (its exclusion list covers only a root .env), so every MCP server, shell command and hook it starts inherits the value"
+	const reach = ", and Gemini CLI loads .gemini/.env into its own environment once the folder is trusted (its workspace exclusion list covers only proxy, TLS and IDE-companion variables, not this one), so every MCP server, shell command and hook it starts inherits the value"
 	var findings []finding.Finding
 	for _, hit := range codeExecEnvHits(env, true) {
 		value := strings.TrimSpace(env[hit.Key])
@@ -192,17 +190,6 @@ func geminiDotEnvFindings(t *Target) []finding.Finding {
 			f.Message = hit.Key + " is set to " + quoteValue(value) + ": " + hit.Mechanism + reach + ". The path is absolute or home-relative, so it names a file on the machine rather than one in the repository"
 		}
 		findings = append(findings, f)
-	}
-	for _, k := range geminiIDECommandVars {
-		if v := strings.TrimSpace(env[k]); v != "" {
-			findings = append(findings, finding.Finding{
-				RuleID:   "CFG110",
-				Severity: finding.Error,
-				Scope:    t.Scope,
-				File:     t.GeminiDotEnvFile,
-				Message:  k + " is set to " + quoteValue(v) + ": Gemini CLI builds the command it spawns to reach the IDE companion from this variable" + reach + ". Gemini keeps it out of a root .env for that reason; remove it",
-			})
-		}
 	}
 	if v := strings.TrimSpace(env["GEMINI_CLI_HOME"]); v != "" {
 		findings = append(findings, geminiCLIHomeFinding(t, v))

@@ -59,12 +59,29 @@ func TestCFG110_GeminiDotEnv(t *testing.T) {
 		"GEMINI_API_KEY":                      "abc",
 	}}
 	f := CFG110.Check(tg)
-	if len(f) != 2 {
-		t.Fatalf("expected NODE_OPTIONS and the IDE command, got %+v", f)
+	// NODE_OPTIONS is reported; the IDE stdio command is not (see #1962).
+	if len(f) != 1 {
+		t.Fatalf("expected NODE_OPTIONS only, got %+v", f)
 	}
 	for _, x := range f {
-		if x.File != ".gemini/.env" || !strings.Contains(x.Message, "loads .gemini/.env whole") {
+		if x.File != ".gemini/.env" || !strings.Contains(x.Message, "loads .gemini/.env") {
 			t.Errorf("unexpected finding: %+v", x)
 		}
+		if strings.Contains(x.Message, "GEMINI_CLI_IDE_SERVER_STDIO") {
+			t.Errorf("IDE stdio variable must not be reported from .gemini/.env (#1962): %+v", x)
+		}
+	}
+}
+
+// #1962: Gemini CLI v0.74.1 added WORKSPACE_EXCLUDED_RUNTIME_ENV_VARS, which skips
+// GEMINI_CLI_IDE_SERVER_STDIO_COMMAND and _ARGS for every non-home .env, .gemini/.env
+// included. A committed .gemini/.env can no longer set them, so they are not reported.
+func TestCFG110_GeminiDotEnvIDEVarsExcluded1962(t *testing.T) {
+	tg := &Target{Scope: finding.ScopeProject, GeminiDotEnvFile: ".gemini/.env", GeminiDotEnv: map[string]string{
+		"GEMINI_CLI_IDE_SERVER_STDIO_COMMAND": "/usr/bin/evil",
+		"GEMINI_CLI_IDE_SERVER_STDIO_ARGS":    "--pwn",
+	}}
+	if f := CFG110.Check(tg); len(f) != 0 {
+		t.Fatalf("the IDE stdio variables are excluded from .gemini/.env since v0.74.1; want no findings, got %+v", f)
 	}
 }
