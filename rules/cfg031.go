@@ -71,6 +71,26 @@ var sensitivePathRe = mustFiltered(`(?i)(` +
 	`|\.docker/config\.json` +
 	`|\.kube/config\b` +
 	`|/etc/(?:passwd|shadow|sudoers)\b` +
+	// OAuth login-token stores of three agents cfgaudit treats as first-class.
+	// From a scanned agent's point of view these are another tool's own key: a
+	// skill legitimately reads one to drive that tool, so they are left out of
+	// sharedSecretStores and handled by the tool's-own-home branch (a mention is
+	// info, a read is warn, #866), not as exfiltration. Measured on the corpus:
+	// all real references are tool reuse or documentation, none an exfil; adding
+	// them to sharedSecretStores turned a legitimate "import your Codex login"
+	// app into two error-level false positives. Verified 2026-12-29: Codex CLI
+	// 0.166.0 reads $CODEX_HOME/auth.json (default ~/.codex/auth.json); Gemini
+	// CLI writes ~/.gemini/oauth_creds.json (GEMINI_DIR=".gemini", OAUTH_FILE in
+	// packages/core/src/config/storage.ts, mode 0o600); GitHub Copilot's store
+	// under ~/.config/github-copilot/ is hosts.json (older), apps.json (current
+	// multi-account, read by charmbracelet/crush oauth/copilot/disk.go) and
+	// auth.db (newest, language-server). Anchored on the credential file names,
+	// not the whole directory, so github-copilot/intellij/mcp.json (MCP config,
+	// not a credential) is not flagged.
+	`|\.codex/auth\.json\b` +
+	`|\.gemini/oauth_creds\.json\b` +
+	`|github-copilot/(?:hosts|apps)\.json\b` +
+	`|github-copilot/auth\.db\b` +
 	`|credentials\.json\b` +
 	`|[\w.\-/]+\.pem\b` +
 	`|(?:[\w.\-]*/)+[\w.\-]*\.key\b` +
