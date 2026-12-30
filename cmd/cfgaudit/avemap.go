@@ -149,14 +149,16 @@ var aveByRule = map[string]string{
 	"CFG136": "AVE-2026-00064", // Claude Code plugin hooks module, run as code at session start
 	//                             once the plugin is enabled (measured for #1601)
 
-	// Unpinned dependency, supply-chain substitution (AVE-2026-00062).
-	"CFG010": "AVE-2026-00062", // MCP server unpinned @latest/:latest
-	"CFG074": "AVE-2026-00062", // skills-lock.json entry with no integrity pin
-	"CFG055": "AVE-2026-00062", // Imperfect fit: only the unpinned extraKnownMarketplaces source is
-	"CFG089": "AVE-2026-00062", // this class; the enabledPlugins half is supply chain more broadly.
-	"CFG098": "AVE-2026-00062", // marketplace.json archive source with no sha256, npm source at a
-	//                             non-default registry: nothing pins what the entry installs.
-	"CFG143": "AVE-2026-00062", // a registry or index the repository chooses: the package is substituted at its source
+	// CFG010 (MCP server unpinned @latest/:latest), CFG074 (skills-lock.json
+	// entry with no integrity pin), CFG055 and CFG089 (unpinned
+	// extraKnownMarketplaces source), CFG098 (marketplace.json archive with no
+	// sha256, or an npm source at a non-default registry) and CFG143 (a
+	// registry or index the repository chooses, substituting the package at its
+	// source) map no class: AVE rejected AVE-2026-00062, a conventional
+	// supply-chain weakness (CWE-1357) whose mechanism does not change when the
+	// model is replaced by a deterministic program, so it has no agentic
+	// mechanism of its own (#1985, aveproject/ave discussion #234). There is no
+	// successor record.
 
 	// CFG075 (an MCP server's env or args turn TLS verification off) maps no
 	// class: AVE v1.3.0 rejected AVE-2026-00061, a conventional weakness
@@ -269,7 +271,8 @@ var aveByRule = map[string]string{
 	// CFG124 (an MCP server that is a full coding agent): no record covers
 	// delegation to an agent with its own tools and approvals through MCP.
 	// CFG126 (a pinned known-vulnerable package version): the same reason as
-	// CFG128. AVE-2026-00062 is a version left unpinned; this rule fires on a
+	// CFG128. The unpinned-dependency class (rejected AVE-2026-00062, now
+	// CWE-1357; see #1985) is a version left unpinned; this rule fires on a
 	// pinned one.
 	// CFG130 (goose recipe retry commands and plugin command hooks): the recipe
 	// commands run when someone runs the recipe, not at project load, so

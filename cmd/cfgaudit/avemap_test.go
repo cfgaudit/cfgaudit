@@ -102,17 +102,24 @@ func TestAVEMap_V121(t *testing.T) {
 	}
 }
 
-// AVE v1.3.0 rejected AVE-2026-00052, 00053, 00060 and 00061. No rule emits
-// them; CFG075, which carried 00061, maps no class (#1768).
+// A rejected AVE record carries no rule mapping. AVE v1.3.0 rejected
+// AVE-2026-00052, 00053, 00060 and 00061; CFG075, which carried 00061, maps no
+// class (#1768). AVE later rejected AVE-2026-00062, the unpinned-dependency
+// class, and the six rules that carried it map no class (#1985).
 func TestAVEMap_RejectedV130(t *testing.T) {
-	rejected := map[string]bool{"AVE-2026-00052": true, "AVE-2026-00053": true, "AVE-2026-00060": true, "AVE-2026-00061": true}
+	rejected := map[string]bool{
+		"AVE-2026-00052": true, "AVE-2026-00053": true, "AVE-2026-00060": true,
+		"AVE-2026-00061": true, "AVE-2026-00062": true,
+	}
 	for id, ave := range aveByRule {
 		if rejected[ave] {
-			t.Errorf("%s maps to %s, which AVE v1.3.0 rejected", id, ave)
+			t.Errorf("%s maps to %s, which AVE rejected", id, ave)
 		}
 	}
-	if ave, ok := aveByRule["CFG075"]; ok {
-		t.Errorf("CFG075 maps to %s", ave)
+	for _, id := range []string{"CFG075", "CFG010", "CFG074", "CFG055", "CFG089", "CFG098", "CFG143"} {
+		if ave, ok := aveByRule[id]; ok {
+			t.Errorf("%s carried a rejected class and should map none, but maps %s", id, ave)
+		}
 	}
 }
 
