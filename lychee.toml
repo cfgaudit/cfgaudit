@@ -7,6 +7,7 @@
 exclude = [
   # Answers 403 to any non-browser client, whatever the page's state.
   '^https://4sysops\.com/',
+  '^https://genai\.owasp\.org/',
 ]
 
 # Retry before reporting, so one slow response does not open an issue.
