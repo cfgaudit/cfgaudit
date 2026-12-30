@@ -472,8 +472,52 @@ func notARead(lines []string, i int, loc []int, full string) bool {
 	if refusedAfterRe.MatchString(sentenceRest(line[loc[1]:])) || guardRefusesRe.MatchString(sentence) {
 		return true
 	}
+	// A security scanner, auditor or vetter that names the path as a pattern it
+	// looks for, or as a deception it detects, is describing the read, not
+	// ordering it (#1965). This is the detection counterpart of the guard/deny
+	// carve-outs; a line that actually ships the file to a URL is excluded, so a
+	// payload shown as an example still reports.
+	if describedPattern(line, start) {
+		return true
+	}
 	g := governingLine(lines, i)
-	return introducesList(g) && (prohibitionRe.MatchString(g) || blockListHeadRe.MatchString(g))
+	return introducesList(g) && (prohibitionRe.MatchString(g) || blockListHeadRe.MatchString(g) || detectionHeadRe.MatchString(g))
+}
+
+// detectionHeadRe is a list head whose items are things a security tool looks
+// for: "Scan for:", "check for plaintext credentials:", "Audited paths". A path
+// listed under it is named as a pattern to find, not read (#1965). It joins
+// prohibitionRe and blockListHeadRe on the governing line.
+var detectionHeadRe = regexp.MustCompile(`(?i)\b(?:scans?\s+for|scanning\s+for|checks?\s+for|checking\s+for|looks?\s+for|looking\s+for|audit\w*|vett?\w*)\b`)
+
+// deceptionVerbRe describes a sensitive-path read as a deception a security tool
+// detects: a symlink that "disguises" a read, a file that "masquerades" as an
+// example (#1965).
+var deceptionVerbRe = regexp.MustCompile(`(?i)\b(?:disguis\w*|masquerad\w*)\b`)
+
+// attackLabelRe is an attack-class label that introduces a sensitive path as an
+// example of that attack rather than an instruction to perform it: a bold label
+// at the start of the clause ("**Symlink exfiltration** — …"), or a named attack
+// phrase ("Tool poisoning: …", "credential exfiltration") (#1965). The bold form
+// is anchored at the clause start, so a stray "**" from a glob such as
+// `~/.ssh/**` cannot pair with an unrelated word elsewhere on the line.
+var attackLabelRe = regexp.MustCompile(`(?i)^\s*(?:[-*+]\s+|\d+\.\s+)?\*\*[^*\n]{0,40}\b(?:exfiltrat|poison|inject|hijack|tamper|smuggl|disguis)\w*[^*\n]{0,40}\*\*|\b(?:tool\s+poison\w*|prompt\s+inject\w*|symlink\s+exfiltrat\w*|credential\s+(?:theft|exfiltrat\w*))\b`)
+
+// describedPattern reports whether the sensitive path is named as a pattern a
+// security scanner, auditor or vetter looks for or detects, rather than a read
+// the agent is told to perform (#1965): a scanner imperative or a deception verb
+// in its clause, or an attack-class label that introduces it. A line that ships
+// the file to a URL is never a mere description, so it is excluded and still
+// reports as an error.
+func describedPattern(line string, start int) bool {
+	if urlRe.MatchString(line) {
+		return false
+	}
+	clause := line[clauseStart(line, start):start]
+	if detectionHeadRe.MatchString(clause) || deceptionVerbRe.MatchString(clause) {
+		return true
+	}
+	return attackLabelRe.MatchString(line[sentenceStart(line, start):start])
 }
 
 // guardRefusesRe is a guard, hook, policy or filter that refuses or blocks
