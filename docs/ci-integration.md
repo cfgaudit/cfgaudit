@@ -48,7 +48,7 @@ For GitLab pipelines, include the component (published to the [CI/CD Catalog](ht
 
 ```yaml
 include:
-  - component: gitlab.com/cfgaudit/cfgaudit/cfgaudit@v1.24.0
+  - component: gitlab.com/cfgaudit/cfgaudit/cfgaudit@v1.25.0
     inputs:
       path: .
       format: text
@@ -60,7 +60,7 @@ Inputs: `stage`, `path`, `format`, `config`, `baseline` (a file written by `cfga
 
 ```yaml
 include:
-  - component: gitlab.com/cfgaudit/cfgaudit/cfgaudit@v1.24.0
+  - component: gitlab.com/cfgaudit/cfgaudit/cfgaudit@v1.25.0
     inputs:
       config: $CFGAUDIT_CONFIG     # File-type CI/CD variable holding the .cfgaudit.yml
 ```
@@ -69,7 +69,7 @@ To surface findings **inline in merge requests** via the Code Quality widget, us
 
 ```yaml
 include:
-  - component: gitlab.com/cfgaudit/cfgaudit/cfgaudit-code-quality@v1.24.0
+  - component: gitlab.com/cfgaudit/cfgaudit/cfgaudit-code-quality@v1.25.0
     inputs:
       path: .
 ```
@@ -85,7 +85,7 @@ The [`cfgaudit-pre-commit`](https://github.com/cfgaudit/cfgaudit-pre-commit) hoo
 ```yaml
 repos:
   - repo: https://github.com/cfgaudit/cfgaudit-pre-commit
-    rev: v1.24.0
+    rev: v1.25.0
     hooks:
       - id: cfgaudit
 ```
@@ -95,7 +95,7 @@ Alternatively, this repository ships a `.pre-commit-hooks.yaml` (since v1.20.0) 
 ```yaml
 repos:
   - repo: https://github.com/cfgaudit/cfgaudit
-    rev: v1.24.0
+    rev: v1.25.0
     hooks:
       - id: cfgaudit
 ```
