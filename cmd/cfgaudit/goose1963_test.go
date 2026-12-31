@@ -4,7 +4,6 @@
 package main
 
 import (
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -17,13 +16,7 @@ import (
 func TestAgentSkillsFilesSkipsGooseHiddenDirs(t *testing.T) {
 	root := t.TempDir()
 	write := func(rel string) {
-		p := filepath.Join(root, filepath.FromSlash(rel))
-		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(p, []byte("x"), 0o600); err != nil {
-			t.Fatal(err)
-		}
+		mustWrite(t, filepath.Join(root, filepath.FromSlash(rel)), "x")
 	}
 	write(".goose/skills/live/SKILL.md")
 	write(".goose/skills/.disabled/foo/SKILL.md")
