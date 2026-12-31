@@ -3165,6 +3165,39 @@ func clineRulesFiles(base string) ([]string, error) {
 // markdown as instruction content would be a false positive, so that superset is
 // deliberately left out.
 //
+// skillsRootsSkipHidden are the skills roots whose loader does not read a skill
+// under a dot-prefixed directory below the root. Scanning one anyway would report
+// instruction content no agent loads, so those directories are skipped.
+//
+// goose v1.64.0 is the measured case: crates/oi-kit-agent/src/skills/discovery.rs
+// gained is_hidden_below_root, which skips every dot-prefixed component below a
+// root and drops a resolved SKILL.md whose parent lands in one, so
+// .goose/skills/.disabled/foo/SKILL.md is not loaded. Dot-prefixing a skill
+// directory is therefore a real way to disable a goose skill (#1963).
+//
+// The root itself is exempt: goose strips the root prefix before looking for
+// hidden components, so the dot-prefixed .goose above the root does not count.
+// Other roots are left unfiltered because their loaders were not measured, and
+// Go's WalkDir does not follow symlinks, so the symlink half of goose's change
+// creates no divergence here.
+var skillsRootsSkipHidden = map[string]bool{
+	filepath.Join(".goose", "skills"): true,
+}
+
+// hiddenBelowRoot reports whether path sits under a dot-prefixed directory of
+// root, comparing the components below the root only, so the dot-prefixed root
+// itself is not its own hidden child. WalkDir builds every path from root, so
+// trimming the prefix is exact.
+func hiddenBelowRoot(root, path string) bool {
+	rel := strings.TrimPrefix(strings.TrimPrefix(path, root), string(filepath.Separator))
+	for _, part := range strings.Split(rel, string(filepath.Separator)) {
+		if strings.HasPrefix(part, ".") {
+			return true
+		}
+	}
+	return false
+}
+
 // A missing directory yields no files and no error; results are deduplicated
 // (a path reachable through two configured dirs is reported once) and sorted for
 // deterministic ordering.
@@ -3173,12 +3206,16 @@ func agentSkillsFiles(base string, dirs []string) ([]string, error) {
 	var out []string
 	for _, rel := range dirs {
 		root := filepath.Join(base, rel)
+		skipHidden := skillsRootsSkipHidden[rel]
 		err := scanroot.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 			if err != nil {
 				if scanroot.IsAbsent(err) {
 					return nil
 				}
 				return err
+			}
+			if skipHidden && d.IsDir() && hiddenBelowRoot(root, path) {
+				return fs.SkipDir
 			}
 			if !d.IsDir() && strings.EqualFold(filepath.Base(path), "SKILL.md") && !seen[path] {
 				seen[path] = true
