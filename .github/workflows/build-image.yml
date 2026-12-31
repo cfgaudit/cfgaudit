@@ -58,6 +58,7 @@ jobs:
             auth.docker.io:443
             production.cloudfront.docker.com:443
             dl-cdn.alpinelinux.org:443
+            cdn.alpinelinux.org:443
             proxy.golang.org:443
             sum.golang.org:443
             fulcio.sigstore.dev:443
