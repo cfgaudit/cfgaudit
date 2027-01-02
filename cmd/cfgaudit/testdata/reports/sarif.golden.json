@@ -132,6 +132,139 @@
             "owasp_llm": "LLM03"
           }
         }
+      ],
+      "properties": {
+        "ave_catalog": "v1.3.0",
+        "ave_schema_version": "1.3.0"
+      },
+      "taxonomies": [
+        {
+          "guid": "5110b285-34d7-5334-94db-0308b24cfb49",
+          "name": "AVE",
+          "version": "1.3.0",
+          "releaseDateUtc": "2026-11-14",
+          "informationUri": "https://aveproject.org",
+          "downloadUri": "https://github.com/aveproject/ave/releases/download/v1.3.0/ave-records.json",
+          "organization": "AVE Project",
+          "shortDescription": {
+            "text": "Agentic Vulnerability Enumeration: behavioral vulnerability classes for agentic AI components"
+          },
+          "isComprehensive": false,
+          "taxa": [
+            {
+              "id": "AVE-2026-00001",
+              "helpUri": "https://aveproject.org/registry.html#AVE-2026-00001"
+            },
+            {
+              "id": "AVE-2026-00003",
+              "helpUri": "https://aveproject.org/registry.html#AVE-2026-00003"
+            },
+            {
+              "id": "AVE-2026-00004",
+              "helpUri": "https://aveproject.org/registry.html#AVE-2026-00004"
+            },
+            {
+              "id": "AVE-2026-00005",
+              "helpUri": "https://aveproject.org/registry.html#AVE-2026-00005"
+            },
+            {
+              "id": "AVE-2026-00007",
+              "helpUri": "https://aveproject.org/registry.html#AVE-2026-00007"
+            },
+            {
+              "id": "AVE-2026-00008",
+              "helpUri": "https://aveproject.org/registry.html#AVE-2026-00008"
+            },
+            {
+              "id": "AVE-2026-00010",
+              "helpUri": "https://aveproject.org/registry.html#AVE-2026-00010"
+            },
+            {
+              "id": "AVE-2026-00011",
+              "helpUri": "https://aveproject.org/registry.html#AVE-2026-00011"
+            },
+            {
+              "id": "AVE-2026-00013",
+              "helpUri": "https://aveproject.org/registry.html#AVE-2026-00013"
+            },
+            {
+              "id": "AVE-2026-00017",
+              "helpUri": "https://aveproject.org/registry.html#AVE-2026-00017"
+            },
+            {
+              "id": "AVE-2026-00021",
+              "helpUri": "https://aveproject.org/registry.html#AVE-2026-00021"
+            },
+            {
+              "id": "AVE-2026-00025",
+              "helpUri": "https://aveproject.org/registry.html#AVE-2026-00025"
+            },
+            {
+              "id": "AVE-2026-00027",
+              "helpUri": "https://aveproject.org/registry.html#AVE-2026-00027"
+            },
+            {
+              "id": "AVE-2026-00029",
+              "helpUri": "https://aveproject.org/registry.html#AVE-2026-00029"
+            },
+            {
+              "id": "AVE-2026-00032",
+              "helpUri": "https://aveproject.org/registry.html#AVE-2026-00032"
+            },
+            {
+              "id": "AVE-2026-00039",
+              "helpUri": "https://aveproject.org/registry.html#AVE-2026-00039"
+            },
+            {
+              "id": "AVE-2026-00047",
+              "helpUri": "https://aveproject.org/registry.html#AVE-2026-00047"
+            },
+            {
+              "id": "AVE-2026-00048",
+              "helpUri": "https://aveproject.org/registry.html#AVE-2026-00048"
+            },
+            {
+              "id": "AVE-2026-00055",
+              "helpUri": "https://aveproject.org/registry.html#AVE-2026-00055"
+            },
+            {
+              "id": "AVE-2026-00057",
+              "helpUri": "https://aveproject.org/registry.html#AVE-2026-00057"
+            },
+            {
+              "id": "AVE-2026-00058",
+              "helpUri": "https://aveproject.org/registry.html#AVE-2026-00058"
+            },
+            {
+              "id": "AVE-2026-00063",
+              "helpUri": "https://aveproject.org/registry.html#AVE-2026-00063"
+            },
+            {
+              "id": "AVE-2026-00064",
+              "helpUri": "https://aveproject.org/registry.html#AVE-2026-00064"
+            },
+            {
+              "id": "AVE-2026-00071",
+              "helpUri": "https://aveproject.org/registry.html#AVE-2026-00071"
+            },
+            {
+              "id": "AVE-2026-00072",
+              "helpUri": "https://aveproject.org/registry.html#AVE-2026-00072"
+            },
+            {
+              "id": "AVE-2026-00073",
+              "helpUri": "https://aveproject.org/registry.html#AVE-2026-00073"
+            },
+            {
+              "id": "AVE-2026-00075",
+              "helpUri": "https://aveproject.org/registry.html#AVE-2026-00075"
+            },
+            {
+              "id": "AVE-2026-00076",
+              "helpUri": "https://aveproject.org/registry.html#AVE-2026-00076"
+            }
+          ]
+        }
       ]
     }
   ]

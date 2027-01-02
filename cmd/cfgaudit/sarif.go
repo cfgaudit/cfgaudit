@@ -6,6 +6,7 @@ package main
 import (
 	"encoding/json"
 	"io"
+	"strings"
 
 	"github.com/cfgaudit/cfgaudit/internal/finding"
 	"github.com/cfgaudit/cfgaudit/rules"
@@ -22,8 +23,32 @@ type sarifDoc struct {
 }
 
 type sarifRun struct {
-	Tool    sarifTool     `json:"tool"`
-	Results []sarifResult `json:"results"`
+	Tool       sarifTool         `json:"tool"`
+	Results    []sarifResult     `json:"results"`
+	Properties map[string]string `json:"properties,omitempty"`
+	Taxonomies []sarifTaxonomy   `json:"taxonomies,omitempty"`
+}
+
+// sarifTaxonomy is a SARIF toolComponent carrying the AVE taxonomy the ave_id
+// values belong to (SARIF 3.19.3: standard taxonomies live in run.taxonomies).
+// It lets a consumer tell which AVE release cfgaudit mapped against without
+// hijacking the CFG ruleId, and follows AVE's own SARIF convention.
+type sarifTaxonomy struct {
+	GUID             string       `json:"guid"`
+	Name             string       `json:"name"`
+	Version          string       `json:"version,omitempty"`
+	ReleaseDateUtc   string       `json:"releaseDateUtc,omitempty"`
+	InformationURI   string       `json:"informationUri"`
+	DownloadURI      string       `json:"downloadUri"`
+	Organization     string       `json:"organization"`
+	ShortDescription sarifMessage `json:"shortDescription"`
+	IsComprehensive  bool         `json:"isComprehensive"`
+	Taxa             []sarifTaxon `json:"taxa"`
+}
+
+type sarifTaxon struct {
+	ID      string `json:"id"`
+	HelpURI string `json:"helpUri"`
 }
 
 type sarifTool struct {
@@ -88,6 +113,11 @@ func encodeSARIF(w io.Writer, findings []finding.Finding, driverVersion string, 
 					},
 				},
 				Results: sarifResults(findings),
+				Properties: map[string]string{
+					"ave_catalog":        aveCatalog,
+					"ave_schema_version": aveSchemaVersion,
+				},
+				Taxonomies: []sarifTaxonomy{aveTaxonomy()},
 			},
 		},
 	}
@@ -163,5 +193,43 @@ func sarifLevel(s finding.Severity) string {
 		return "note"
 	default:
 		return "none"
+	}
+}
+
+// AVE taxonomy identity and descriptors. The guid is the UUIDv5 of
+// https://aveproject.org/taxonomy/AVE and never changes; SARIF consumers match
+// a taxonomy by guid. The release facts (version, date, download URI) come from
+// the crosswalk's synced AVE release (see avemap.go).
+const (
+	aveTaxonomyGUID        = "5110b285-34d7-5334-94db-0308b24cfb49"
+	aveInformationURI      = "https://aveproject.org"
+	aveTaxonomyOrg         = "AVE Project"
+	aveTaxonomyDescription = "Agentic Vulnerability Enumeration: behavioral vulnerability classes for agentic AI components"
+)
+
+// aveTaxonomy builds the run's AVE taxonomy: one taxon per class the crosswalk
+// maps (isComprehensive:false, a subset of the AVE catalog). version is the
+// synced release without its leading "v", which the AVE convention requires to
+// equal ave_catalog.
+func aveTaxonomy() sarifTaxonomy {
+	ids := aveTaxa()
+	taxa := make([]sarifTaxon, 0, len(ids))
+	for _, id := range ids {
+		taxa = append(taxa, sarifTaxon{
+			ID:      id,
+			HelpURI: "https://aveproject.org/registry.html#" + id,
+		})
+	}
+	return sarifTaxonomy{
+		GUID:             aveTaxonomyGUID,
+		Name:             "AVE",
+		Version:          strings.TrimPrefix(aveCatalog, "v"),
+		ReleaseDateUtc:   aveReleaseDate,
+		InformationURI:   aveInformationURI,
+		DownloadURI:      "https://github.com/aveproject/ave/releases/download/" + aveCatalog + "/ave-records.json",
+		Organization:     aveTaxonomyOrg,
+		ShortDescription: sarifMessage{Text: aveTaxonomyDescription},
+		IsComprehensive:  false,
+		Taxa:             taxa,
 	}
 }
