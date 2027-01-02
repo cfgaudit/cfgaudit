@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"io"
 	"regexp"
+	"sort"
 
 	cfgaudit "github.com/cfgaudit/cfgaudit"
 	"github.com/cfgaudit/cfgaudit/internal/finding"
@@ -296,6 +297,40 @@ var aveByRule = map[string]string{
 
 // ruleAVE returns the primary AVE id for a rule, or "" if none is mapped.
 func ruleAVE(id string) string { return aveByRule[id] }
+
+// The AVE catalog release the aveByRule crosswalk is synced to. cfgaudit does
+// not load an AVE records file; it maps through this static crosswalk, so these
+// are the run-level provenance values the SARIF output carries (ave_catalog /
+// ave_schema_version) and the version/date of its AVE taxonomy block, naming
+// the release the emitted ave_id values are valid against. Kept in step with
+// docs/cfgaudit-to-ave.md and the weekly check-ave-ids workflow: bump all three
+// together when the crosswalk is re-synced to a newer AVE release.
+//
+// ave_records_sha256 is deliberately not emitted: with no records file loaded
+// there is nothing to hash, and a SHA would claim provenance cfgaudit does not
+// have (#2003).
+const (
+	aveCatalog       = "v1.3.0"
+	aveSchemaVersion = "1.3.0"
+	aveReleaseDate   = "2026-11-14"
+)
+
+// aveTaxa returns the distinct AVE ids the crosswalk maps, sorted. The SARIF
+// AVE taxonomy lists one taxon per mapped class, a subset of the AVE catalog
+// (so the taxonomy declares isComprehensive:false), which still covers every
+// ave_id a result can cite because a result's id always comes from this map.
+func aveTaxa() []string {
+	seen := make(map[string]bool, len(aveByRule))
+	out := make([]string, 0, len(aveByRule))
+	for _, id := range aveByRule {
+		if !seen[id] {
+			seen[id] = true
+			out = append(out, id)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
 
 var docOwaspLLMRe = regexp.MustCompile(`LLM\d{2}`)
 
